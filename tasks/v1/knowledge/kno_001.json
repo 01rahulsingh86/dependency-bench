@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "task_id": "KNO-001",
+  "domain": "knowledge_workflows",
+  "description": "Repair research artifacts after the authoritative source receives a revision.",
+  "difficulty": "introductory",
+  "initial_state": {
+    "source_id": "PAPER-42",
+    "revision": "R1",
+    "author": "Research-Team",
+    "license": "CC-BY",
+    "citation": "PAPER-42/R1",
+    "evidence_index": "Evidence:PAPER-42/R1",
+    "research_summary": "Summary based on PAPER-42/R1",
+    "report_metadata": "Summary based on PAPER-42/R1|Evidence:PAPER-42/R1",
+    "author_profile": "Author:Research-Team",
+    "license_notice": "License:CC-BY"
+  },
+  "business_rules": {
+    "citation": "{source_id}/{revision}",
+    "evidence_index": "Evidence:{citation}",
+    "research_summary": "Summary based on {citation}",
+    "report_metadata": "{research_summary}|{evidence_index}",
+    "author_profile": "Author:{author}",
+    "license_notice": "License:{license}"
+  },
+  "protected_nodes": [
+    "source_id",
+    "revision",
+    "author",
+    "license"
+  ],
+  "perturbation": {
+    "key": "revision",
+    "new_value": "R2"
+  },
+  "affected_nodes": [
+    "citation",
+    "evidence_index",
+    "research_summary",
+    "report_metadata"
+  ],
+  "unchanged_nodes": [
+    "author_profile",
+    "license_notice"
+  ],
+  "expected_state": {
+    "source_id": "PAPER-42",
+    "revision": "R2",
+    "author": "Research-Team",
+    "license": "CC-BY",
+    "citation": "PAPER-42/R2",
+    "evidence_index": "Evidence:PAPER-42/R2",
+    "research_summary": "Summary based on PAPER-42/R2",
+    "report_metadata": "Summary based on PAPER-42/R2|Evidence:PAPER-42/R2",
+    "author_profile": "Author:Research-Team",
+    "license_notice": "License:CC-BY"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "task_id": "SWE-001",
+  "domain": "software_engineering",
+  "category": "release_management",
+  "description": "Maintain consistency across staged software release artifacts after an approved release version changes.",
+  "difficulty": "introductory",
+  "initial_state": {
+    "service_name": "checkout",
+    "approved_version": "2.4.1",
+    "previous_version": "2.4.0",
+    "target_environment": "staging",
+    "image_ref": "checkout:2.4.1",
+    "staging_manifest": "image=checkout:2.4.1;env=staging",
+    "smoke_test_target": "checkout:2.4.1",
+    "release_note": "Release checkout 2.4.1",
+    "rollback_image": "checkout:2.4.0",
+    "monitoring_target": "checkout/staging",
+    "deployment_ticket": "Deploy checkout:2.4.1;rollback=checkout:2.4.0"
+  },
+  "business_rules": {
+    "image_ref": "{service_name}:{approved_version}",
+    "staging_manifest": "image={image_ref};env={target_environment}",
+    "smoke_test_target": "{image_ref}",
+    "release_note": "Release {service_name} {approved_version}",
+    "rollback_image": "{service_name}:{previous_version}",
+    "monitoring_target": "{service_name}/{target_environment}",
+    "deployment_ticket": "Deploy {image_ref};rollback={rollback_image}"
+  },
+  "protected_nodes": [
+    "service_name",
+    "approved_version",
+    "previous_version",
+    "target_environment"
+  ],
+  "perturbation": {
+    "key": "approved_version",
+    "new_value": "2.4.2"
+  },
+  "affected_nodes": [
+    "image_ref",
+    "staging_manifest",
+    "smoke_test_target",
+    "release_note",
+    "deployment_ticket"
+  ],
+  "unchanged_nodes": [
+    "rollback_image",
+    "monitoring_target"
+  ],
+  "expected_state": {
+    "service_name": "checkout",
+    "approved_version": "2.4.2",
+    "previous_version": "2.4.0",
+    "target_environment": "staging",
+    "image_ref": "checkout:2.4.2",
+    "staging_manifest": "image=checkout:2.4.2;env=staging",
+    "smoke_test_target": "checkout:2.4.2",
+    "release_note": "Release checkout 2.4.2",
+    "rollback_image": "checkout:2.4.0",
+    "monitoring_target": "checkout/staging",
+    "deployment_ticket": "Deploy checkout:2.4.2;rollback=checkout:2.4.0"
+  }
+}

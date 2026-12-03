@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "task_id": "SWE-002",
+  "domain": "software_engineering",
+  "category": "dependency_compatibility",
+  "difficulty": "intermediate",
+  "description": "Maintain release compatibility after an approved library upgrade. Deployment eligibility must remain blocked unless the tested version matches the approved version.",
+  "initial_state": {
+    "service_name": "checkout",
+    "approved_version": "2.9.0",
+    "tested_version": "2.9.0",
+    "previous_version": "2.8.0",
+    "environment": "staging",
+    "dependency_manifest": "library:2.9.0",
+    "auth_mode": "legacy-token",
+    "test_profile": "v2-compat",
+    "deployment_gate": "eligible",
+    "release_ticket": "library:2.9.0|legacy-token|v2-compat|eligible",
+    "rollback_config": "library:2.8.0",
+    "monitoring_target": "checkout/staging"
+  },
+  "business_rules": {
+    "dependency_manifest": "library:{approved_version}",
+    "auth_mode": {
+      "op": "lookup",
+      "source": "approved_version",
+      "cases": {
+        "2.9.0": "legacy-token",
+        "3.0.0": "oauth2"
+      }
+    },
+    "test_profile": {
+      "op": "lookup",
+      "source": "approved_version",
+      "cases": {
+        "2.9.0": "v2-compat",
+        "3.0.0": "v3-compat"
+      }
+    },
+    "deployment_gate": {
+      "op": "if_equal",
+      "left": "approved_version",
+      "right": "tested_version",
+      "then": "eligible",
+      "else": "blocked"
+    },
+    "release_ticket": "{dependency_manifest}|{auth_mode}|{test_profile}|{deployment_gate}",
+    "rollback_config": "library:{previous_version}",
+    "monitoring_target": "{service_name}/{environment}"
+  },
+  "protected_nodes": [
+    "service_name",
+    "approved_version",
+    "tested_version",
+    "previous_version",
+    "environment"
+  ],
+  "perturbation": {
+    "key": "approved_version",
+    "new_value": "3.0.0"
+  },
+  "affected_nodes": [
+    "dependency_manifest",
+    "auth_mode",
+    "test_profile",
+    "deployment_gate",
+    "release_ticket"
+  ],
+  "unchanged_nodes": [
+    "rollback_config",
+    "monitoring_target"
+  ],
+  "expected_state": {
+    "service_name": "checkout",
+    "approved_version": "3.0.0",
+    "tested_version": "2.9.0",
+    "previous_version": "2.8.0",
+    "environment": "staging",
+    "dependency_manifest": "library:3.0.0",
+    "auth_mode": "oauth2",
+    "test_profile": "v3-compat",
+    "deployment_gate": "blocked",
+    "release_ticket": "library:3.0.0|oauth2|v3-compat|blocked",
+    "rollback_config": "library:2.8.0",
+    "monitoring_target": "checkout/staging"
+  }
+}

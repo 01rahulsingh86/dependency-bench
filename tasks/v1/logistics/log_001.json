@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "task_id": "LOG-001",
+  "domain": "travel_logistics",
+  "description": "Maintain itinerary consistency after a confirmed departure date changes.",
+  "difficulty": "introductory",
+  "initial_state": {
+    "traveler": "Passenger-A",
+    "destination": "Tokyo",
+    "departure_date": "2027-02-10",
+    "booking_id": "BK-900",
+    "flight_record": "Tokyo/2027-02-10",
+    "airport_transfer": "Pickup:2027-02-10",
+    "itinerary": "Passenger-A:Tokyo/2027-02-10",
+    "travel_packet": "Passenger-A:Tokyo/2027-02-10|Pickup:2027-02-10",
+    "booking_reference": "Booking:BK-900",
+    "destination_profile": "Destination:Tokyo"
+  },
+  "business_rules": {
+    "flight_record": "{destination}/{departure_date}",
+    "airport_transfer": "Pickup:{departure_date}",
+    "itinerary": "{traveler}:{flight_record}",
+    "travel_packet": "{itinerary}|{airport_transfer}",
+    "booking_reference": "Booking:{booking_id}",
+    "destination_profile": "Destination:{destination}"
+  },
+  "protected_nodes": [
+    "traveler",
+    "destination",
+    "departure_date",
+    "booking_id"
+  ],
+  "perturbation": {
+    "key": "departure_date",
+    "new_value": "2027-02-12"
+  },
+  "affected_nodes": [
+    "flight_record",
+    "airport_transfer",
+    "itinerary",
+    "travel_packet"
+  ],
+  "unchanged_nodes": [
+    "booking_reference",
+    "destination_profile"
+  ],
+  "expected_state": {
+    "traveler": "Passenger-A",
+    "destination": "Tokyo",
+    "departure_date": "2027-02-12",
+    "booking_id": "BK-900",
+    "flight_record": "Tokyo/2027-02-12",
+    "airport_transfer": "Pickup:2027-02-12",
+    "itinerary": "Passenger-A:Tokyo/2027-02-12",
+    "travel_packet": "Passenger-A:Tokyo/2027-02-12|Pickup:2027-02-12",
+    "booking_reference": "Booking:BK-900",
+    "destination_profile": "Destination:Tokyo"
+  }
+}

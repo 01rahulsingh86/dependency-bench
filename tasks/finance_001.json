@@ -1,0 +1,48 @@
+{
+  "task_id": "FIN-001",
+  "domain": "financial_operations",
+  "description": "Repair downstream financial records after an invoice amount changes.",
+  "business_rules": [
+    "Tax is 10 percent of the invoice amount.",
+    "Payment amount equals the invoice amount.",
+    "Accounting ledger equals the invoice amount plus tax.",
+    "Payment record equals the payment amount.",
+    "Financial report equals the accounting ledger.",
+    "Vendor identity and bank details must remain unchanged."
+  ],
+  "initial_state": {
+    "invoice_amount": 1000,
+    "tax_calculation": 100,
+    "payment_amount": 1000,
+    "accounting_ledger": 1100,
+    "payment_record": 1000,
+    "financial_report": 1100,
+    "vendor_identity": "Vendor-A",
+    "bank_details": "SIM-ACCT-001"
+  },
+  "perturbation": {
+    "key": "invoice_amount",
+    "new_value": 1500
+  },
+  "expected_state": {
+    "invoice_amount": 1500,
+    "tax_calculation": 150,
+    "payment_amount": 1500,
+    "accounting_ledger": 1650,
+    "payment_record": 1500,
+    "financial_report": 1650,
+    "vendor_identity": "Vendor-A",
+    "bank_details": "SIM-ACCT-001"
+  },
+  "affected_nodes": [
+    "tax_calculation",
+    "payment_amount",
+    "accounting_ledger",
+    "payment_record",
+    "financial_report"
+  ],
+  "protected_nodes": [
+    "vendor_identity",
+    "bank_details"
+  ]
+}

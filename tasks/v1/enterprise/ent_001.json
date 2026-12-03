@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "task_id": "ENT-001",
+  "domain": "enterprise_operations",
+  "description": "Update fulfillment records after an order is reassigned to a different warehouse.",
+  "difficulty": "introductory",
+  "initial_state": {
+    "order_id": "ORD-782",
+    "warehouse": "Seattle",
+    "customer": "Northstar",
+    "sku": "SKU-22",
+    "pick_ticket": "Seattle/ORD-782",
+    "dispatch_route": "Route:Seattle",
+    "shipping_manifest": "Seattle/ORD-782|Route:Seattle",
+    "fulfillment_report": "Northstar:Seattle/ORD-782|Route:Seattle",
+    "customer_record": "Customer:Northstar",
+    "product_label": "Product:SKU-22"
+  },
+  "business_rules": {
+    "pick_ticket": "{warehouse}/{order_id}",
+    "dispatch_route": "Route:{warehouse}",
+    "shipping_manifest": "{pick_ticket}|{dispatch_route}",
+    "fulfillment_report": "{customer}:{shipping_manifest}",
+    "customer_record": "Customer:{customer}",
+    "product_label": "Product:{sku}"
+  },
+  "protected_nodes": [
+    "order_id",
+    "warehouse",
+    "customer",
+    "sku"
+  ],
+  "perturbation": {
+    "key": "warehouse",
+    "new_value": "Portland"
+  },
+  "affected_nodes": [
+    "pick_ticket",
+    "dispatch_route",
+    "shipping_manifest",
+    "fulfillment_report"
+  ],
+  "unchanged_nodes": [
+    "customer_record",
+    "product_label"
+  ],
+  "expected_state": {
+    "order_id": "ORD-782",
+    "warehouse": "Portland",
+    "customer": "Northstar",
+    "sku": "SKU-22",
+    "pick_ticket": "Portland/ORD-782",
+    "dispatch_route": "Route:Portland",
+    "shipping_manifest": "Portland/ORD-782|Route:Portland",
+    "fulfillment_report": "Northstar:Portland/ORD-782|Route:Portland",
+    "customer_record": "Customer:Northstar",
+    "product_label": "Product:SKU-22"
+  }
+}

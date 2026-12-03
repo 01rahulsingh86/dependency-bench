@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "task_id": "FIN-003",
+  "domain": "financial_operations",
+  "category": "conditional_payment_approval",
+  "difficulty": "intermediate",
+  "description": "Maintain payment consistency after an invoice amendment. Apply fee caps and approval requirements.",
+  "initial_state": {
+    "invoice_amount": 1000,
+    "fee_cap": 80,
+    "approval_threshold": 1600,
+    "vendor_name": "Acme",
+    "currency": "USD",
+    "tax": 100,
+    "processing_fee": 80,
+    "payment_total": 1180,
+    "approval_requirement": "not_required",
+    "payment_status": "eligible",
+    "reconciliation_report": "Acme|1180|eligible",
+    "vendor_profile": "Vendor:Acme",
+    "currency_policy": "Settlement:USD"
+  },
+  "business_rules": {
+    "tax": {
+      "op": "floor_div",
+      "source": "invoice_amount",
+      "divisor": 10
+    },
+    "processing_fee": {
+      "op": "min",
+      "sources": ["tax", "fee_cap"]
+    },
+    "payment_total": {
+      "op": "sum",
+      "sources": [
+        "invoice_amount",
+        "tax",
+        "processing_fee"
+      ]
+    },
+    "approval_requirement": {
+      "op": "if_ge",
+      "left": "payment_total",
+      "right": "approval_threshold",
+      "then": "required",
+      "else": "not_required"
+    },
+    "payment_status": {
+      "op": "lookup",
+      "source": "approval_requirement",
+      "cases": {
+        "required": "blocked",
+        "not_required": "eligible"
+      }
+    },
+    "reconciliation_report": "{vendor_name}|{payment_total}|{payment_status}",
+    "vendor_profile": "Vendor:{vendor_name}",
+    "currency_policy": "Settlement:{currency}"
+  },
+  "protected_nodes": [
+    "invoice_amount",
+    "fee_cap",
+    "approval_threshold",
+    "vendor_name",
+    "currency"
+  ],
+  "perturbation": {
+    "key": "invoice_amount",
+    "new_value": 1500
+  },
+  "affected_nodes": [
+    "tax",
+    "payment_total",
+    "approval_requirement",
+    "payment_status",
+    "reconciliation_report"
+  ],
+  "unchanged_nodes": [
+    "processing_fee",
+    "vendor_profile",
+    "currency_policy"
+  ],
+  "expected_state": {
+    "invoice_amount": 1500,
+    "fee_cap": 80,
+    "approval_threshold": 1600,
+    "vendor_name": "Acme",
+    "currency": "USD",
+    "tax": 150,
+    "processing_fee": 80,
+    "payment_total": 1730,
+    "approval_requirement": "required",
+    "payment_status": "blocked",
+    "reconciliation_report": "Acme|1730|blocked",
+    "vendor_profile": "Vendor:Acme",
+    "currency_policy": "Settlement:USD"
+  }
+}

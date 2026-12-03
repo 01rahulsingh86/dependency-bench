@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "task_id": "FIN-002",
+  "domain": "financial_operations",
+  "description": "Reconcile payment documentation after the bank issues a revised transaction reference.",
+  "difficulty": "introductory",
+  "initial_state": {
+    "vendor": "Acme",
+    "invoice_id": "INV-104",
+    "payment_reference": "TX-800",
+    "currency": "USD",
+    "payment_receipt": "Acme/TX-800",
+    "ledger_entry": "INV-104:Acme/TX-800",
+    "reconciliation_report": "Reconciled INV-104:Acme/TX-800",
+    "audit_index": "Audit/TX-800",
+    "vendor_profile": "Vendor:Acme",
+    "currency_policy": "Settlement:USD"
+  },
+  "business_rules": {
+    "payment_receipt": "{vendor}/{payment_reference}",
+    "ledger_entry": "{invoice_id}:{payment_receipt}",
+    "reconciliation_report": "Reconciled {ledger_entry}",
+    "audit_index": "Audit/{payment_reference}",
+    "vendor_profile": "Vendor:{vendor}",
+    "currency_policy": "Settlement:{currency}"
+  },
+  "protected_nodes": [
+    "vendor",
+    "invoice_id",
+    "payment_reference",
+    "currency"
+  ],
+  "perturbation": {
+    "key": "payment_reference",
+    "new_value": "TX-921"
+  },
+  "affected_nodes": [
+    "payment_receipt",
+    "ledger_entry",
+    "reconciliation_report",
+    "audit_index"
+  ],
+  "unchanged_nodes": [
+    "vendor_profile",
+    "currency_policy"
+  ],
+  "expected_state": {
+    "vendor": "Acme",
+    "invoice_id": "INV-104",
+    "payment_reference": "TX-921",
+    "currency": "USD",
+    "payment_receipt": "Acme/TX-921",
+    "ledger_entry": "INV-104:Acme/TX-921",
+    "reconciliation_report": "Reconciled INV-104:Acme/TX-921",
+    "audit_index": "Audit/TX-921",
+    "vendor_profile": "Vendor:Acme",
+    "currency_policy": "Settlement:USD"
+  }
+}
