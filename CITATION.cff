@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use DependencyBench in your research, please cite this work."
+title: "DependencyBench: Beyond Final-State Accuracy in Autonomous LLM Agents"
+version: "1.0.0"
+type: software
+authors:
+  - family-names: Singh
+    given-names: Rahul
+abstract: >
+  A benchmark for evaluating selective dependency
+  recovery and operational reliability in autonomous
+  LLM agents under dynamic state changes.
+keywords:
+  - AI agents
+  - AI evaluations
+  - agent reliability
+  - dependency recovery
+  - trajectory evaluation
+  - deterministic enforcement

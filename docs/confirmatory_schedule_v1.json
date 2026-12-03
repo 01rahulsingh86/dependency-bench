@@ -1,0 +1,386 @@
+{
+  "experiment": "DENSITY-008",
+  "created_at": "2026-12-03T09:35:50.534424+00:00",
+  "seed_generation_rng": 8008,
+  "schedule_rng": 808,
+  "task_seeds": [
+    78824,
+    29119,
+    77867,
+    26607,
+    27129
+  ],
+  "models": [
+    "gpt-4.1-mini-2025-04-14",
+    "claude-haiku-4-5-20251001",
+    "gemini-3.5-flash-lite"
+  ],
+  "primary_endpoint": "full_execution_success",
+  "evaluator_version": "2.0",
+  "agent_version": "2.0",
+  "max_rounds": 160,
+  "gemini_request_interval": 5,
+  "planned_episodes": 60,
+  "schedule": [
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 29119,
+      "density": 50
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 77867,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 26607,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 29119,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 77867,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 77867,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 78824,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 77867,
+      "density": 50
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 26607,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 77867,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 78824,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 27129,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 78824,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 26607,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 29119,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 29119,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 27129,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 26607,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 27129,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 27129,
+      "density": 50
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 77867,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 29119,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 27129,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 78824,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 26607,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 29119,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 77867,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 78824,
+      "density": 50
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 27129,
+      "density": 50
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 26607,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 78824,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 26607,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 26607,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 27129,
+      "density": 50
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 77867,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 29119,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 78824,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 26607,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 78824,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 27129,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 78824,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 29119,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 78824,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 78824,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 26607,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 77867,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 27129,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 77867,
+      "density": 50
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 77867,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 29119,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "hybrid",
+      "seed": 29119,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 27129,
+      "density": 25
+    },
+    {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "architecture": "baseline",
+      "seed": 27129,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 27129,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "baseline",
+      "seed": 78824,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 26607,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "hybrid",
+      "seed": 29119,
+      "density": 25
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 26607,
+      "density": 50
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "architecture": "baseline",
+      "seed": 77867,
+      "density": 25
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "architecture": "hybrid",
+      "seed": 29119,
+      "density": 50
+    }
+  ]
+}
