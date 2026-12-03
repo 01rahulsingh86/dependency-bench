@@ -148,3 +148,13 @@ added following publication.
 
 Academic citation metadata is available in
 CITATION.cff.
+
+## License
+
+The original DependencyBench source code is licensed
+under the Apache License, Version 2.0.
+
+See LICENSE and NOTICE for details.
+
+Third-party materials and raw provider responses
+are subject to their respective terms.
