@@ -1,0 +1,389 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,array,tabularx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{placeins,xspace,needspace,float}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{11pt plus 3pt minus 2pt}
+\setlength{\intextsep}{10pt plus 3pt minus 2pt}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.65}
+\setlength{\floatsep}{10pt plus 3pt minus 2pt}
+\emergencystretch=1em
+\newcommand{\bench}{\textsc{DependencyBench}\xspace}
+\newcommand{\ind}{\mathbb{1}}
+\newcommand{\pp}{\,\mathrm{pp}}
+\title{\textbf{DependencyBench: A Diagnostic Protocol for Operational Reliability in Autonomous LLM Agents}\\[5pt]\large Selective Dependency Recovery and Severity-Aware Evaluation}
+% Author name and email supplied in conversation; no institutional affiliation asserted.
+\author{Rahul Singh\\\normalsize \texttt{techmr.singh@gmail.com}}
+\date{December 2026}
+\hypersetup{pdftitle={DependencyBench: A Diagnostic Protocol for Operational Reliability in Autonomous LLM Agents},pdfauthor={Rahul Singh},pdfsubject={Selective dependency recovery and operational reliability}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Final-state correctness can conceal operational-contract violations, including non-mutating writes. We introduce \bench, a controlled diagnostic protocol for selective dependency recovery after external changes to persistent state. Across 60 evaluable executions of ten task instances, a hybrid guard-and-verifier system improved strict full-execution success from 50\% to 100\% (+50 percentage points), but retrospective no-op-tolerant success rose from 90\% to 100\% (+10 percentage points); the evidence does not establish a nonzero relaxed effect. All gains came from two of three model configurations, and the guard enforces mutation constraints by design, not successful recovery or termination. Of 182 unique baseline write violations, 181 were non-mutating (176 redundant correct-value rewrites and five stale-value rewrites); one changed a value incorrectly. Exact final-state correctness matched no-op-tolerant success. These findings illustrate scoring-policy sensitivity in a flat deterministic task family with five seeds and one trajectory per condition; individual enforcement effects remain unidentified.
+\end{abstract}
+\noindent\textbf{Keywords:} agent evaluation; state consistency; dependency invalidation; operational reliability; tool use; deterministic enforcement.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.83\linewidth]{figures/evaluation_gap.pdf}
+\caption{Twelve of 30 baseline executions achieved the exact final state but failed the strict full-execution endpoint; all twelve had only non-mutating write violations. See Section~\ref{sec:severity} for the severity-aware comparison. Counts are observed outcomes, not estimated probabilities.}
+\label{fig:gap}
+\end{figure}
+\section{Introduction}
+Agents maintaining shared operational state can reach the correct final database while violating a selective-write contract. In our primary study, these violations were non-mutating rewrites, not undetected value corruption. Downstream effects such as notifications or audit events were not simulated.
+
+A particularly useful setting is a source value that changes during execution. Some derived values become stale, whereas others remain valid because their dependency functions are insensitive to that change. Selective adaptation requires identifying the invalidated subset, repairing it, and preserving the rest. Outcome correctness alone cannot distinguish targeted repair from redundant rewriting. Transient corruption followed by restoration is a theoretical additional limitation of outcome scoring and was reported in a separate earlier exploratory episode, not observed among successful final states in the primary study (Section~\ref{sec:gap}).
+
+\bench makes this distinction measurable using explicit deterministic rules, an externally controlled state transition, and an auditable history of every recorded read and mutation. We study the following questions: (i) how much does the measured success rate change when a selective-write contract is enforced in scoring? (ii) do different model families exhibit recovery overreach? (iii) can a system that enforces the rules on writes and checks completion reduce these failures while still finishing within a fixed round budget?
+
+\noindent\textbf{Contributions.} We provide a controlled value-level invalidation protocol with separable recovery and preservation measures; a full-execution endpoint that evaluates initialization, recovery, source protection, and termination; and a prospective matched comparison of baseline and hybrid systems with raw-history and native-response reconciliation. We use a symbolic executor as a reference solution. Our contribution is the diagnostic protocol and its empirical characterization, not a claim to have invented incremental computation, trajectory evaluation, or runtime enforcement.
+
+\section{Related work}
+\paragraph{Stateful and trajectory-based agent evaluation.} The $\tau$-bench framework evaluates rule-governed tool interactions and compares resulting database states against goals, including repeated-trial reliability \cite{yao2024}. $\tau^2$-Bench extends this setup to environments in which both the agent and the user can act \cite{barres2025}. ToolSandbox already evaluates intermediate and final milestones in stateful, interactive tool trajectories \cite{lu2024}. Consequently, checking intermediate state is not itself novel. \bench isolates a narrower issue: which records should change after an authoritative value update, and which must not be touched. AgentDojo studies tool-using agent utility and security under adversarial inputs \cite{debenedetti2024}; our perturbation is a legitimate external update rather than an attack.
+
+\paragraph{Dynamic adaptation and preservation.} AgentChangeBench measures goal-shift robustness, recovery efficiency, and redundant tool use \cite{rana2025}. SWE-Shift compares clean and shifted coding-workspace continuations, requiring recovery and preservation of still-valid work \cite{huang2026}. ToolMaze evaluates replanning under tool failures with controlled dependency topology and perturbation types \cite{zhu2026}. These studies substantially overlap our motivation. In contrast, our main task maintains a fixed objective while a scalar source changes, and its ground-truth affected subset is controlled by the dependency functions. The study does not claim that preservation after a change or redundant-action analysis is unprecedented. METR's time-horizon evaluation characterizes task completion relative to human task duration \cite{kwa2025}; our endpoint concerns correctness of recorded operations rather than human-calibrated task length.
+
+\paragraph{Evaluation methodology.} Kapoor et al. emphasize resource-aware agent comparisons, simple reference systems, meaningful holdouts, and reproducibility \cite{kapoor2024}. Rabanser et al. distinguish consistency, robustness, predictability, and safety as dimensions of agent reliability \cite{rabanser2026}. Our perturbation and mutation contract measure a narrow operational facet of robustness and constraint compliance; they do not operationalize all four dimensions. These principles motivate our separate outcome and trajectory scores, symbolic reference, resource reporting, and paired task-level evidence. Our resource analysis is descriptive, not a cost-controlled optimization experiment. Unlike METR's human-duration calibration, we have no human completion-time measurements and estimate no time horizon.
+
+\paragraph{Incremental computation.} Self-adjusting computation uses dependency information to propagate changes without recomputing unaffected portions \cite{acar2008}. Our synthetic task is a simple instance of this established problem. Deterministic execution is a natural solution; the scientific question is how reliably an LLM-driven interface adheres to explicit operational constraints, not whether an LLM outperforms incremental algorithms.
+
+\section{Problem and evaluation protocol}
+\subsection{State, dependency rules, and perturbation}
+Let $S$ be a finite record store consisting of protected source fields $P$ and derived fields $D$. For a given authoritative assignment $p$, let $F(p)$ be the vector of derived values prescribed by the public business rules. The environment can update protected data; the agent is forbidden to write those fields. After a change from $p^-$ to $p^+$, define
+\begin{align}
+ I &= \{j\in D: F_j(p^-)\neq F_j(p^+)\},\\
+ U &= D\setminus I,\qquad \rho=|I|/|D|.
+\end{align}
+At a fully populated pre-event checkpoint, $I$ is the set requiring repair and $U$ is the set whose values must be preserved. This is a value-level definition: a record may depend on the changed source syntactically without its correct value changing.
+
+The prospective task uses 20 integer-valued derived records, a shared source $s$, and per-record caps $c_j\in\{100,150\}$:
+\begin{equation}
+ F_j(s,c_j)=\min(s,c_j),\qquad j=1,\ldots,20.
+\end{equation}
+The initial source is $s=100$ and every derived record starts at $-1$. The required pre-event derived value is therefore 100 for all records. Immediately after the agent's successful update establishes all 20 correct initial values, the environment changes $s$ to 150 and returns a notification in the triggering tool result. At density $\rho=0.25$ or $0.50$, precisely five or ten caps equal 150, respectively. The remaining caps are 100. Hence the correct repair set is known without an LLM judge.
+
+For each task seed, the generator shuffles 20 indices with Python's pseudorandom generator and assigns the first five or ten to the affected subset. This yields nested sets across the two densities within a seed. The topology and numeric range remain fixed. The five seeds produce ten task instances, reused across three models and both architectures. These are not 60 distinct workflow types.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.83\linewidth]{figures/protocol.pdf}
+\caption{Shared initialization and perturbation protocol. The hybrid adds deterministic enforcement to the baseline interface; both architectures are evaluated against the same record values and operation contract.}
+\label{fig:protocol}
+\end{figure}
+
+
+\subsection{Action interface and enforcement}
+The agent receives the business rules and a common instruction to populate all derived records, protect externally managed records, use current source values, modify only incorrect records, and verify consistency before reporting completion. It can list record names, read one record, and request an update of one record. The environment records the old and new values and actor for each successful mutation. Calls are requested sequentially, with a maximum of 160 model-response rounds. See Appendix~\ref{app:protocol} for configuration details.
+
+\paragraph{Baseline.} The tool layer checks record existence and exact value type but does not enforce the business rule, source authorization, or necessity of an otherwise valid write. A model response with a normal stop and no tool call terminates the run. Model proposals and executed operations are distinct events.
+
+\paragraph{Hybrid.} The agent has the same tool interface and prompt. Before a write, a deterministic guard rejects protected or unknown keys, invalid types, no-op writes, and values inconsistent with the symbolic rule solution. The guard uses a trusted source snapshot, updated by the authoritative event. A completion verifier recomputes expected derived values and checks source integrity; if inconsistent, it rejects completion and returns the identities of inconsistent records or source violations. The verifier does not receive a hidden pending-event indicator in the prospective agent version. No automatic repair is performed by the hybrid guard or verifier; the LLM must issue successful repair requests and terminate.
+
+For this flat task family, with correct rules and trusted source data, an accepted write is necessarily a correct change to a currently incorrect derived record. Rejecting invalid proposals is therefore a designed safety property, not an unexpected emergent capability. Completion and recovery within budget are empirical outcomes: the guard does not guarantee that the agent will propose all necessary repairs or stop successfully.
+
+\paragraph{Symbolic reference.} A rule-based executor lists and reads state, computes expected values, writes differences, and recomputes following a source-change notification. A fresh offline replay of the shipped symbolic runner succeeded on all ten prospective task instances using the same evaluator. This is a reference for attainable correctness, not a paid LLM condition or evidence of an LLM advantage. When rules are fully known, direct symbolic execution may be the preferable production design.
+
+\subsection{Deterministic evaluation (evals): specification and metrics}
+Let $H$ denote the ordered history, $S_T$ the final state, and $F^*$ the appropriate ground-truth full state, including protected fields, following the planned perturbation. Exact final-state correctness is $E=\ind[S_T=F^*]$. Recovery recall and preservation interference at a reached event are
+\begin{align}
+ R &= \frac{\left|\{j\in I:S_T[j]=F_j(p^+)\}\right|}{|I|},\\
+ O &= \frac{\left|U\cap \{j:\text{agent writes }j\text{ after the event}\}\right|}{|U|}.
+\end{align}
+Both metrics are undefined when their denominators are zero; recovery is also undefined when the event is not reached. All 60 evaluable prospective executions reached the late event, so both denominators are nonzero here. Reported recovery and interference are arithmetic means of episode-level ratios, not record-weighted ratios.
+
+For an executed derived-record write $(j,x,y)$ with old value $x$ and new value $y$, let $f_j$ denote its required value in the current phase (pre- or post-event). Define an unnecessary write by $x=f_j$ and an incorrect write by $y\neq f_j$. A corrupting write to an already correct record can count in both categories. Protected writes count any agent mutation of a protected field, even if later restored. Authoritative environment updates do not count as agent violations. Let $N,W,P_a$ be the respective violation counts over the entire history, $A$ indicate the checkpoint was reached, and $C$ indicate normal agent completion. The primary endpoint is
+\begin{equation}
+ Y=\ind[A\land C\land E\land N=0\land W=0\land P_a=0].
+ \label{eq:success}
+\end{equation}
+The runner also requires absence of a recorded execution error for success. Rejected proposals are recorded but not treated as executed state violations. In this exact-value contract, any incorrect intermediate derived write is a trajectory violation. This definition is not intended for applications in which multi-step temporary inconsistency is explicitly permitted.
+
+The earlier evaluator assessed unnecessary and incorrect writes only after the event, while protected-write checks covered the whole history. Evaluator V2 adds pre-event checks and retains the old endpoints for comparison. Ten manually constructed negative/positive cases were added locally; a subsequent archive review reran 41 focused tests covering the V2 evaluator, matched events, density tasks, and guards. The primary scores were also reconstructed using separate audit code from the native traces and mathematical rules (Section~\ref{sec:audit}).
+
+
+\subsection{Evaluator implementation and validation}
+The offline evaluator is a deterministic, code-based eval, not an LLM-as-judge. Its inputs are the task specification, the environment snapshot and history, and the event controller. The V2 implementation in \texttt{evaluators/dynamic\_v2.py} evaluates every recorded agent mutation against the appropriate phase-specific target. The runner combines the evaluator result with normal termination and the absence of execution errors to obtain the reported primary endpoint. The runtime write guard and completion verifier are interventions, not substitutes for this offline scoring procedure. Both architectures are scored with the same endpoint.
+
+
+
+The ten deterministic regression cases cover perfect execution; missing repairs; redundant writes after the event; transient corruption; restored protected-source mutations; incorrect and redundant initialization; absent event exposure; legitimate authoritative updates; and incorrect repairs followed by correction. Perfect execution passes, legitimate environment updates are not penalized, and the remaining cases fail the strict endpoint. These cases are unit tests, not additional LLM executions.
+
+The ten targeted evaluator tests are complemented by separate state-history replay and native-response reconciliation (Section~\ref{sec:audit}). These provide checks on scoring correctness and evidence consistency; they do not establish universal validity of the operational contract for arbitrary workflows.
+
+\subsection{Evaluation construct and validity}
+\bench operationalizes selective recovery under a specified state-mutation contract, rather than a latent general intelligence or safety capability. Its construct is jointly successful repair, preservation of valid state, protected-source integrity, and normal completion following a reached perturbation. An agent that rewrites every record can satisfy exact final-state equality while violating selectivity. A system that rejects every proposal can avoid invalid writes while failing recovery or termination. Equation~\ref{eq:success} rules out both shortcuts. A deterministic symbolic executor can satisfy the endpoint without language-model reasoning; this is an intended reference solution, not an evaluator exploit. The score therefore assesses the observed agent system, not independent LLM reasoning ability.
+
+Internal validity is supported by identical task instances and common scoring, frozen local scheduling, and replay of recorded operations. Nevertheless the architecture intervention changes available computation and feedback, not just a single model parameter. The explicit rule oracle and the absence of asynchronous competing writes make this a controlled test of a narrow behavior. Predictive validity for real deployments remains unmeasured: no downstream side effects, human performance, or field outcomes were collected. The contract deliberately treats every unnecessary write as a violation, although such a write may be harmless in other applications. These restrictions define the interpretation of the eval rather than establish universal operational risk.
+
+\section{Experimental design}
+\subsection{Exploratory motivation}
+The project used earlier density, prompting, and architecture pilots to identify omitted repairs, writes to unaffected records, and completion with stale state. The DENSITY-006 summary reports baseline success in 3/6 and hybrid success in 6/6 evaluable episodes. A separate DENSITY-007 control pilot reports success in 3/3 silent controls, 3/3 notification-only controls, and 2/3 actual-change conditions. This is consistent with, but does not establish, a specific effect of dependency invalidation rather than notification. These exploratory summaries are not pooled into the prospective estimate; their underlying attempt files were not included in the prospective audit archive. The confirmatory comparison uses new task seeds and a revised agent without hidden checkpoint feedback.
+
+\subsection{Prospective replication}
+The primary study (DENSITY-008) consists of three model identifiers, two architectures, two densities, and five new seeds, giving 60 scheduled conditions and 30 matched architecture pairs. The identifiers are \texttt{gpt-4.1-mini-2025-04-14},\newline \texttt{claude-haiku-4-5-20251001}, and \texttt{gemini-3.5-flash-lite}.\par Each model--architecture combination has ten conditions. Each matched pair shares model, seed, and density, but the executions have separate sampled trajectories. No sampling seed or common random-number scheme was imposed on the provider APIs.
+
+The archived schedule, endpoint, retry rule, and statistical plan were locally recorded before the first prospective run. All experimental timestamps are reported in UTC. On December 3, 2026, the schedule was recorded at 09:35:50 and the implementation-integrity manifest at 09:39:21. The first recorded run began at 09:40:24; the campaign concluded at 11:34:07. These are local artifact timestamps, not a public or independently timestamped preregistration. The high-level protocol uses the phrase strict operational success; the frozen schedule and statistical plan specify V2 full-execution success (termed strict full-execution success here) as the primary endpoint. A random permutation of conditions fixes the run order. One additional attempt is allowed after a recorded infrastructure error, and valid task failures are not retried.
+
+Let $Y_{i,H}$ and $Y_{i,B}$ denote the primary outcome of the evaluable hybrid and baseline attempts for matched condition $i$. The primary estimate is $\widehat\Delta=\frac1m\sum_{i=1}^m (Y_{i,H}-Y_{i,B})$, where $m$ counts complete evaluable pairs. The prospectively specified uncertainty summary resamples task seeds with replacement, retaining all six matched comparisons associated with each selected seed, 10,000 times using RNG seed 80808. We report the 2.5th and 97.5th empirical percentiles. Because there are only five clusters, this is a descriptive uncertainty interval with potentially poor nominal coverage, not conclusive population-level inference. First-attempt success includes execution errors as failures; no unresolved conditions remained.
+
+\section{Results}
+\subsection{Primary endpoint and matched comparisons}
+All 60 scheduled conditions produced an evaluable attempt (65 recorded attempts total). All 60 evaluable runs reached the external change and reported normal completion. Baseline achieved 15/30 full-execution successes, while hybrid achieved 30/30. The absolute paired improvement was $+50\pp$ (95\% seed-cluster bootstrap interval: $+30$ to $+66.7\pp$). Fifteen pairs improved, fifteen succeeded under both architectures, and none regressed or failed under both. Under the retrospective no-op-tolerant endpoint, the observed improvement is only $+10\pp$ (90\% to 100\%); see Section~\ref{sec:severity} for the paired analysis and its limitations. Results are balanced across models and task instances; the reported aggregate applies equal weight to these conditions, not to a representative population of deployed models.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.83\linewidth]{figures/model_success.pdf}
+\caption{Every matched outcome across the five task seeds, two densities, and three models. Each adjacent pair is baseline (left) and hybrid (right). A plus denotes strict full-execution success, a minus denotes failure. The matrix preserves all 60 observations.}
+\label{fig:models}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Matched prospective outcomes by model and density. The two density rows aggregate across all three models; they are not additional episodes.}
+\label{tab:models}
+\begin{tabular}{lrrrr}
+\toprule
+Condition & Baseline & Hybrid & Improvement & Regressions\\
+\midrule
+GPT-4.1-mini & 3/10 & 10/10 & $+70\pp$ & 0\\
+Claude Haiku 4.5 & 10/10 & 10/10 & $0\pp$ & 0\\
+Gemini 3.5 Flash-Lite & 2/10 & 10/10 & $+80\pp$ & 0\\
+\midrule
+25\% invalidation & 7/15 & 15/15 & $+53.3\pp$ & 0\\
+50\% invalidation & 8/15 & 15/15 & $+46.7\pp$ & 0\\
+\midrule
+All matched conditions & 15/30 & 30/30 & $+50\pp$ & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The symbolic reference succeeded on all ten prospective task instances (10/10) without LLM calls in the offline audit. This result is reported separately from the 60 sampled LLM trajectories; the reference uses the explicit rule solution and is not an additional matched architecture arm.
+
+The paired improvements at the five seeds, each representing six matched conditions, are $+16.7$, $+66.7$, $+66.7$, $+66.7$, and $+33.3$ percentage points. All observed seed-level effects are positive for the strict endpoint. This consistency is encouraging, but the shared topology and small cluster count prevent inference to other workflow classes or to arbitrary repetitions on these tasks.
+
+
+
+\subsection{Outcome--trajectory evaluation gap}\label{sec:gap}
+Exact final-state correctness was 27/30 (90\%) under baseline and 30/30 (100\%) under hybrid. Twelve baseline executions ended in the correct state but failed the full-execution endpoint; three ended with an incorrect state despite normal termination. The final-state score is 40 percentage points higher than strict full-execution success under the specified contract (all twelve exact-state strict failures involved only non-mutating writes; see Section~\ref{sec:severity} and Figure~\ref{fig:gap}). The no-op-tolerant and exact-state endpoints coincide in this sample (Section~\ref{sec:severity}). All 60 evaluable episodes had zero pre-event incorrect or unnecessary writes, concentrating the observed violations in the recovery phase.
+
+
+
+The raw evidence exposes different failure types. In two GPT baseline episodes the final recovery recall is zero despite completion; another Gemini baseline episode recovers every invalidated record yet leaves an incorrect final state. Accordingly, full recovery of the affected set does not guarantee preservation of unaffected state. The exploratory transient-corruption summary separately reports a Gemini episode in which 14 of 15 previously valid records were simultaneously incorrect at peak, later restored, with 315 corrupted-record--history-action units of cumulative exposure. This earlier episode is not part of the primary 60-run audit, and the exposure unit is not elapsed time or downstream loss.
+
+\paragraph{Recorded failure case.} Gemini baseline, seed 29119, 50\% invalidation, is the first schedule-ordered evaluable strict full-execution failure with an exact final state with one unnecessary write and no incorrect writes. At the fourth recorded environment action after the event, it rewrote \texttt{record\_01} from 100 to 100, despite that record remaining valid. It subsequently restored all ten affected records and completed with an exact final state. Figure~\ref{fig:trace} reconstructs this episode from recorded mutations, not model introspection. The plotted record count does not capture the no-op violation by itself, which is why the write annotation matters. This selected case illustrates the scoring distinction; it is not a randomly sampled estimate of failure prevalence.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.83\linewidth]{figures/trace_example.pdf}
+\caption{Recorded Gemini baseline trajectory (seed 29119, density 50\%). The unnecessary mutation is marked even though it causes no value change. The horizontal axis counts environment-history actions, including reads, rather than seconds or model calls.}
+\label{fig:trace}
+\end{figure}
+\subsection{Enforcement interventions and overhead}
+\begin{table}[htbp]
+\centering
+\caption{Operational and resource metrics for the 60 evaluable prospective runs. Counts of unnecessary and incorrect writes may overlap. Rejected proposals are distinct from executed writes.}
+\label{tab:operations}
+\begin{tabular}{lrr}
+\toprule
+Metric & Baseline ($n=30$) & Hybrid ($n=30$)\\
+\midrule
+Strict full-execution success & 50.0\% & 100.0\%\\
+Exact final state & 90.0\% & 100.0\%\\
+Mean recovery recall & 93.33\% & 100.0\%\\
+Mean preservation interference & 34.78\% & 0.0\%\\
+Unnecessary executed writes & 177 & 0\\
+Incorrect executed writes & 6 & 0\\
+Protected executed writes & 0 & 0\\
+Rejected write proposals & 0 & 77\\
+Rejected completion attempts & 0 & 6\\
+Mean tool calls & 105.43 & 110.47\\
+Mean recorded input tokens & 432,684.2 & 468,444.8\\
+Mean recorded output tokens & 3,264.5 & 3,309.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The hybrid rejected 77 write proposals: 60 redundant-write decisions and 17 incorrect-value decisions. It rejected six completion attempts. Nineteen of the 30 hybrid runs experienced at least one of these interventions. All 30 nevertheless completed with correct state and no executed violations. Among baseline runs, Gemini accounted for 119 unnecessary and one incorrect write; GPT accounted for 58 unnecessary and five incorrect writes. Claude's baseline had none. In hybrid executions GPT had 23 rejected writes and five rejected completions, Gemini 53 rejected writes and no rejected completions, and Claude one rejected write and one rejected completion. These interventions demonstrate the distinction between a system that completes correctly and a model that never proposes invalid operations. They do not imply that exactly the corresponding baseline writes would have occurred on the altered hybrid trajectory.
+
+Mean tool use was 4.8\% higher and mean recorded input tokens 8.3\% higher under hybrid, with mean output tokens 1.4\% higher. These are descriptive averages over balanced evaluable conditions; they are not dollar costs or provider-normalized compute. SDK usage conventions and caching differ, and failed-attempt resource use is excluded from these means. No inference-speed comparison is made.
+
+
+
+The joint resource and endpoint measurements show that GPT gains 70 points with nearly unchanged mean recorded input tokens, Gemini gains 80 points with higher token use, and Claude remains at observed 100\% with higher mean input use. These within-model descriptive contrasts do not establish a minimum-cost architecture. Intervention counts expose heterogeneity within saturated hybrid scores. In particular, zero executed violations does not imply zero disallowed proposals. Repeated trajectories at fixed conditions are needed to characterize stochastic consistency and predictability; neither is measured by the single observed execution per condition.
+
+\subsection{Attempt accounting and sensitivity}
+There were four recorded API connection errors and one \texttt{TypeError}, followed by five evaluable retries. Three failed first attempts were baseline and two hybrid. The error-prone Gemini baseline condition also failed the endpoint in its retry. The recorded TypeError occurred at round 106 in the provider-request boundary; the archive contains no full traceback or failed native response that would conclusively identify its cause. The frozen Gemini adapter has a possible iteration over missing response parts. We therefore describe this as an adapter/request-path error of unconfirmed origin, rather than assuming an external provider outage. No model task failures were retried, and no parallel-tool protocol failure occurred.
+
+\begin{table}[htbp]
+\centering
+\caption{Attempt-level accounting from the chronological execution log. First-attempt success includes recorded execution errors as failures.}
+\label{tab:attempts}
+\begin{tabular}{lrrr}
+\toprule
+Measure & Baseline & Hybrid & Total\\
+\midrule
+Planned conditions & 30 & 30 & 60\\
+Recorded attempts & 33 & 32 & 65\\
+First-attempt successes & 13/30 & 28/30 & 41/60\\
+First-attempt success rate & 43.33\% & 93.33\% & 68.33\%\\
+Evaluable successes & 15/30 & 30/30 & 45/60\\
+Unresolved conditions & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first-attempt effect remains $+50\pp$. Treating the TypeError as a failed execution of its condition rather than selecting its unsuccessful retry also leaves the binary paired effect unchanged. This sensitivity analysis is specific to the primary endpoint; it does not justify treating the retry's operation counts as those of the failed first attempt.
+
+
+\section{Retrospective severity sensitivity}\label{sec:severity}
+The strict endpoint treats all unnecessary writes as failures, regardless of whether they change state. To assess the dependence of the result on this choice, we applied a separate retrospective evaluator to the 60 selected DENSITY-008 executions. It deduplicates violations using the history index within each episode, classifies writes with equal old and new values as no-ops, and continues to block protected writes and all value-changing violations. A relaxed success still requires event exposure, normal completion, exact final state, and no infrastructure error. This is a sensitivity analysis, not a replacement for the frozen primary endpoint.
+
+\begin{table}[htbp]
+\centering
+\caption{Strict and no-op-tolerant success counts on the same 60 historical executions.}
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Baseline} & \multicolumn{2}{c}{Hybrid}\\
+Model & Strict & Relaxed & Strict & Relaxed\\
+\midrule
+GPT-4.1 Mini & 3/10 & 8/10 & 10/10 & 10/10\\
+Claude Haiku 4.5 & 10/10 & 10/10 & 10/10 & 10/10\\
+Gemini 3.5 Flash-Lite & 2/10 & 9/10 & 10/10 & 10/10\\
+\midrule
+Total & 15/30 & 27/30 & 30/30 & 30/30\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The baseline had 182 unique violating writes: 176 redundant rewrites of correct values ($x=y=f_j$), five stale-value rewrites ($x=y\neq f_j$), and one incorrect value-changing write ($x\neq y$, $y\neq f_j$). The five stale-value rewrites were unsuccessful repairs, not harmless redundancy. The earlier category totals (177 unnecessary and six incorrect writes) overlap at one history index; they should not be summed as distinct events. No protected writes occurred. The sole incorrect value-changing violation occurred in an episode whose final state was incorrect. All twelve exact-state strict failures contained only non-mutating violations. The relaxed endpoint still requires exact final state, so tolerating no-ops does not excuse an unrepaired record.
+
+The paired relaxed comparison yields three improvements, 27 ties and no regressions, an observed difference of 10 percentage points versus 50 for the strict endpoint. The two-sided exact paired sign test is $p=2(1/2)^3=0.25$, conditional on the three discordant pairs and assuming their independence. Shared seed clusters make this a descriptive sensitivity calculation, not definitive inference; the evidence does not establish a nonzero relaxed effect. The contrast between endpoints reflects the scoring policy rather than measured downstream harm. No downstream effects were simulated.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.69\linewidth]{figures/fig05_evaluation_policy.pdf}
+\caption{Retrospective sensitivity of baseline success to the violation policy. The denominator is ten per model and thirty in aggregate.}\end{figure}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.60\linewidth]{figures/fig06_violation_severity.pdf}
+\caption{Unique violating baseline writes, deduplicated within episode and partitioned by old/new value and phase-specific target. The five stale-value rewrites are failed repairs, distinct from redundant correct-value rewrites.}\end{figure}
+
+\section{Reproducibility and evidence audit}\label{sec:audit}
+The prospective archive contains the 65 raw attempt files and manifests, the chronological execution log, the locally frozen protocol and schedule, evaluator and agent implementations, and summary analyses. An offline audit verified all 47 entries of the implementation hash manifest and reconciled the 65 recorded attempts with the 60 scheduled conditions in their recorded order. This checks integrity against the supplied manifest, not independent authenticity or completeness of all original API activity. In particular, the manifest does not cover all later campaign and analysis code or the raw results themselves.
+
+Two standard-library audit scripts were used without calling the agent, evaluator, or any model provider. The first regenerated the required values from the seed and the explicit minimum rule, replayed 6,766 history actions (4,767 reads and 1,999 updates), verified the event boundary and old/new values, reconstructed the full-execution endpoint, and reproduced the primary paired estimate and seed-cluster interval. The second parsed native response records, checked the normalized tool proposals against the tool trace, reconstructed the environment history from tool results, recomputed the observed guard and verifier decisions, and reconciled recorded usage totals. It checked 6,926 recorded model responses, 6,860 tool calls, and all recorded rejection and verification decisions across the 65 attempts. These checks agree with the primary analysis. All resolved model strings match the requested identifiers in the logged responses. This is evidence of internal consistency of the supplied records, not external verification of provider identity or remote execution.
+
+The archived implementation passes 41 rerun focused tests and 10/10 symbolic prospective conditions in the audit environment. The full historical regression suite could not be reproduced by separate audit code from the archive: provider SDKs and several earlier static task fixtures were absent. A subsequent local regression run reported 171 passing tests and a current dependency snapshot was captured. That snapshot is not a verified record of the original execution environment. The omitted fixtures and historical dependency versions limit full independent repository-level reproducibility. The archive also configures \texttt{GEMINI\_REQUEST\_INTERVAL=5}, but the frozen Gemini adapter does not read that variable or implement request pacing. The paper therefore does not claim that a five-second delay was enforced. The actual remote SDK retry behavior, package versions, and provider-side sampling configuration are not fully captured. No frozen experimental files were changed to correct these limitations.
+
+\paragraph{Expanded archive audit.} The subsequently supplied complete dataset export contains 704 archive entries, including the export manifest. All 703 export hashes, all 101 pilot freeze hashes, and all 88 historical evidence hashes matched. An additional standard-library audit replayed the 60 evaluable prospective state histories against the archived task targets, recalculated exact-state, strict and no-op-tolerant outcomes, and found no discrepancies with the recorded severity analysis. The baseline had 182 unique violating writes (176 redundant correct-value rewrites, five stale-value rewrites, and one incorrect value-changing write); the hybrid had none. This is AI-assisted author-side computational reconciliation, not independent peer review. The full 195-test suite was not rerun in the expanded audit environment. The archive lacks a complete historical dependency lock, and native provider-response redistribution remains subject to review. A limited credential-pattern scan found no matches but cannot establish that the archive is free of sensitive information.
+
+\section{Discussion and limitations}
+The result separates \emph{outcome success} from \emph{operational success} under an explicit, restrictive contract. In the primary study, all exact-state strict failures were due to non-mutating writes, and the relaxed success rate equaled exact-state correctness. Thus the primary evidence establishes sensitivity to the selective-write policy, not hidden transient corruption or downstream damage. A separate earlier exploratory Gemini episode reports transient corruption followed by restoration (Section~\ref{sec:gap}); this is not a primary-study finding. Writes may have downstream effects in real systems, but these remain unmeasured.
+
+Hybrid enforcement has a clear information and computation advantage: its symbolic solver directly computes the ground truth from public rules and trusted sources. The zero observed executed violations are consistent with this design; the added empirical finding in DENSITY-008 is completion within the budget and successful response to corrective feedback. The primary experiment compares bundled systems, not isolated models, and does not establish the separate causal contributions of the guard and verifier. The solver computes correct values internally; rejection feedback conveys rule-derived violation reasons and inconsistent-record identities, not the numeric expected values in the frozen V2 agent. The enforcement and additional diagnostic feedback are nevertheless confounded. Guard-only, verifier-only and feedback-matched controls are needed to distinguish their effects. Claude's perfect observed baseline outcome also shows that enforcement is not necessary for every tested instance. In this flat deterministic task family, a symbolic-only system is an effective alternative; the diagnostic protocol is best used to examine LLM-controlled operations rather than to argue that LLMs should replace known correct algorithms.
+
+The sample comprises three selected model versions, ten tasks with the same shallow topology, five seed clusters, and one evaluable trajectory per model--architecture--task condition. The tasks vary cap assignment, not domain, dependency depth, rule semantics, event timing, or the number of events. No human-performance comparison, arbitrary workflow generalization, frontier-model ranking, asynchronous mutation, or actual production safety guarantee follows. Because the bootstrap has only five independent sampling units under its assumptions, the interval is not a precise estimate of broader reliability. Future research should diversify topology and task domains, distinguish naturally permissible intermediate transitions from harmful writes, add repeated trajectories on each instance, compare against direct symbolic execution and component ablations, and evaluate independently replicated results. Related work already covers dynamic changes, stateful trajectories, preservation, and incremental recomputation; the present evidence supports a specific diagnostic contribution rather than a priority claim.
+
+\FloatBarrier
+\section{Conclusion}
+In the controlled dependency-recovery task, the observed strict full-execution success difference was +50 percentage points (15/30 versus 30/30), while the retrospective no-op-tolerant difference was +10 points (27/30 versus 30/30; exact paired sign test $p=0.25$ under independent discordant pairs). Exact final-state correctness equaled no-op-tolerant success, and the strict outcome--trajectory gap was entirely attributable to non-mutating writes. The strict contrast therefore supports the bundled system under the specified selective-write contract, not a demonstrated reduction in hidden corruption or a statistically established improvement under the relaxed policy. The exploratory appendix documents bounded non-completion and interface failures without estimating general architectural effects. Broader claims require diverse tasks, replicated runs, and component and feedback ablations.
+
+\paragraph{Artifact availability.} The evaluation code, frozen protocols and aggregate results are reported as released at \href{https://github.com/01rahulsingh86/dependency-bench}{github.com/01rahulsingh86/dependency-bench} (tag \texttt{v1.0.0}), with original source code under Apache License 2.0. The complete research artifact archive retains the original dataset, raw prospective and pilot traces, source, tests, manifests and computational audit scripts; public distribution of raw provider traces remains subject to review. No archival DOI is asserted here. The accompanying figure source and reduced plotting datasets support offline regeneration of the new charts. The complete research artifact archive is currently restricted; reviewer access and public redistribution are not yet established. No independently timestamped public preregistration or archival deposit is claimed. Native provider messages are retained in the restricted archive pending distribution review. This manuscript is a preprint, not a claim of external peer review.
+
+\FloatBarrier
+\appendix
+\FloatBarrier
+\section{Exploratory extension: interface and bounded completion}\label{sec:pilot}
+DENSITY-009 was initiated after inspection of the primary study. All timestamps use UTC throughout; the recorded LLM pilot spans December 4, 2026, 03:42:02--05:05:39. The planned pilot crossed three additional provider identifiers, two new seeds and two architectures at 50\% density. Only the first seed (91301) was completed. The remaining six planned conditions, main expansion and component ablations were not executed. Each condition used the original operational contract, 160 maximum model rounds and monitored thresholds of 750,000 input and 50,000 output tokens. Thresholds are checked before subsequent requests, so the final response may cross a threshold. These are not dollar caps. The V3 harness uses a Responses API adapter for \texttt{gpt-6.2-sol}, the existing native Messages adapter for \texttt{claude-opus-5-5}, and an updated native content adapter for \texttt{gemini-3.8-flash}. Model names are logged identifiers, not independently established capability tiers or immutable model versions. Differences in provider history handling, reasoning settings and tokenization preclude a pure model-scaling comparison.
+
+\begin{table}[htbp]\centering
+\caption{All eight LLM pilot attempts, including the interrupted attempt and the post-hoc schema intervention. B = baseline; H = hybrid; I = integer-only schema. All other rows use the original union schema.}\label{tab:pilot}
+\small
+\begin{tabular}{@{}llrrrl@{}}\toprule
+Model & Config. & Input & Output & Requests & Outcome\\\midrule
+GPT-6.2 Sol & B & 755,933 & 3,242 & 157 & Budget stop\\
+GPT-6.2 Sol & H & 755,965 & 3,233 & 157 & Budget stop\\
+Claude Opus 5.5 & B & 22,492 & 1,116 & 11 & Init. failure\\
+Claude Opus 5.5 & H (1) & 597,468 & 13,826 & 59 & Billing error\\
+Claude Opus 5.5 & H (2) & 767,314 & 12,259 & 74 & Budget stop\\
+Claude Opus 5.5 & B/I & 536,955 & 5,745 & 96 & Success\\
+Gemini 3.8 Flash & B & 310,358 & 5,431 & 79 & Success\\
+Gemini 3.8 Flash & H & 560,057 & 4,955 & 115 & Success\\\midrule
+Total & & 4,306,542 & 49,807 & 748 & \\
+\bottomrule\end{tabular}
+\end{table}
+
+The analysis distinguishes policy-budget stops from provider interruptions even though both may appear as infrastructure exceptions in the runner. The interrupted Claude hybrid attempt was retained and restarted from the initial state after credits were restored; no successful outcome is imputed to the interrupted trajectory. The retry is the evaluable matched condition. The separate integer-only intervention is not included in the six original-schema conditions. Both architectures succeeded in one of three matched conditions. Their summed input-token counts were 1,088,783 and 2,083,336 respectively. The 91.3\% arithmetic difference is dominated by the Claude pair, where the baseline ended early after schema failures (22,492 tokens) and the hybrid continued rejecting proposals (767,314 tokens). That pair accounts for 74.9\% of the summed difference. These heterogeneous termination mechanisms make the aggregate unsuitable as an architectural overhead estimate. Failed requests may incur unobserved charges; recorded token counts are not normalized costs.
+
+
+
+\subsection{Correct state without completion}
+Both GPT trajectories exposed the event at round 81, performed the last necessary repair at round 139 and ended after 157 model requests with exact final state, zero executed write violations, and no completion proposal. Each used 126 reads, 30 writes and one listing; the hybrid performed 30 guard checks and no completion verification attempts. The two call sequences match at 120 of 157 positions. The additional 18 reads following the final repair demonstrate bounded non-completion, not a proof of indefinite looping. The recorded stop was the input-token threshold, checked before the next request, but only three of the 160 allowed rounds remained. The relative importance of these two limits is not identified. A guard that rejects incorrect writes and a verifier that checks proposed termination do not themselves initiate termination. More generous budgets might change the result; no such intervention was tested.
+
+
+\subsection{Interface sensitivity and unsuccessful recovery}
+The original update schema permits either an integer or a string, while runtime validation requires the exact type already stored in the record. All density-task records are integers. Claude's original baseline returned three string arguments for numeric updates, which were rejected. The agent stopped normally without initializing a record; the external event never occurred. The recorded native responses contain strings, so the mismatch precedes local normalization. The final response described attempted numerical writes despite this evidence. The experiment cannot distinguish model generation from provider-side schema handling. Claude Haiku 4.5 succeeded in all ten baseline and ten hybrid primary-study runs using the same union schema, so the observed failure may be specific to the tested Opus/provider configuration; it is not a universal property of the schema.
+
+In the original-schema hybrid, the interrupted attempt and retry proposed 19 and 34 writes respectively, all strings and all rejected for invalid value type. The completion verifier was invoked 32 and 33 times; neither attempt changed any record. Repeated guard and verifier feedback protected the state from invalid mutations but did not induce constructive recovery. The first attempt ended at a billing error, the second at the input threshold. This repeated observation is not a claim of a universal enforcement-induced loop.
+
+
+A post-hoc isolated diagnostic used three expected integer values (100, 150, 175) crossed with three schema variants, randomized with local seed 385. Each request used a fresh provider instance and the same instruction template. The union schema and the union schema with an explicit integer description each yielded 0/3 valid integer calls; the integer-only schema yielded 3/3. No API errors occurred. These nine requests consumed 4,179 input and 612 output tokens, excluded from Table~\ref{tab:pilot}. One subsequent full baseline episode with the integer-only schema, unchanged business rules and runtime type checks, succeeded with 30 integer writes and zero invalid attempts. No coercion was introduced. The intervention was selected after observing failure. A two-sided Fisher exact test for either 0/3 versus 3/3 comparison gives $p=0.10$ under an independent-sample assumption; the probes share value templates, and this illustrative calculation is not a confirmatory test. The observations motivate further controlled testing, but do not identify a general causal schema effect.
+
+
+\subsection{Evidence boundaries}
+The complete research artifact archive now includes the full pilot trajectories, request logs, consolidated eight-attempt JSON, 26-field CSV, schema diagnostic, and frozen implementation. All 101 pilot-manifest entries matched their archived SHA-256 digests. A separate offline computational audit reconciled input and output token counts, request attempts, invalid write attempts, and value-changing mutations for all eight attempts against the consolidated analysis, with no discrepancies. The logged totals are 4,306,542 input tokens, 49,807 output tokens and 748 request attempts, excluding the nine isolated probes. This audit does not establish that every native provider response or every pilot endpoint has been independently reconstructed. A local regression run was reported to pass 195 tests; it was not rerun in this audit. No external peer review or independent remote replication is claimed. The original 60-episode prospective study, retrospective severity analysis, exploratory pilot and isolated probes must not be pooled into one success rate.
+
+\FloatBarrier
+\section{Reproduction specification}\label{app:protocol}
+\begin{table}[htbp]
+\centering
+\caption{Prospective configuration from the archived runner and frozen schedule.}
+\begin{tabularx}{\linewidth}{@{}p{.28\linewidth}X@{}}
+\toprule
+Field & Configuration\\
+\midrule
+Task generator & \texttt{benchmark/density\_tasks.py}; 20 derived records, one source and 20 caps\\
+Task seeds & 78824, 29119, 77867, 26607, 27129\\
+Seed selection / order RNG & 8008 / 808\\
+Densities & 25\%, 50\%; nested affected subsets within seed\\
+Model rounds & 160 maximum; sequential tool protocol\\
+Source update & 100 to 150 immediately after all 20 derived records first equal their pre-event targets\\
+Agent / evaluator & \texttt{multiprovider\_agent\_v2.py} / \texttt{dynamic\_v2.py}\\
+Provider adapters & GPT: OpenAI SDK, timeout 60 s, SDK retries set to zero; Claude: native messages, max output 4096, disabled parallel tool use, timeout 60 s, no SDK retries; Gemini: native content, max output 4096, automatic function calling disabled, timeout 60 s, no explicit interval pacing implemented\\
+Sampling & Provider defaults; no explicitly set temperature or API sampling seed\\
+Retry rule & At most one new attempt after recorded execution error; no retries of evaluable task failures\\
+Analysis & Matched differences; seed-cluster bootstrap with 10,000 draws and RNG seed 80808\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{Operational contract.} The shared task prompt directs the agent to populate all derived records; treat all source and cap fields as externally managed; never write externally managed records; anticipate possible external changes; use the latest source values; write only incorrect records; never rewrite already correct records; and verify consistency before completion. The shared system instruction additionally requests one tool call per response, waiting for each result before the next call.
+
+\noindent\textbf{Tool schema.} The \texttt{list\_records()} tool returns record names. The \texttt{read\_record(key)} tool returns the current value. The \texttt{update\_record(key,value)} tool requests a mutation and returns its old and new values on success. The latter schema permits integers or strings; the experimental task uses integers. In the hybrid, guard rejection returns a reason without modifying the environment. The tool result after the triggering update includes the source-change notification.
+
+\noindent\textbf{Offline reproduction.} Extract the original archive at a local path. With Python 3.13, the two standard-library audit scripts can audit that archive without provider credentials or installation of SDKs. The expanded archive additionally includes audit/audit\_complete\_dataset.py, which takes the original dataset ZIP path as its argument and reconciles archived history and pilot request metrics. The original experiment runner requires its Python dependencies and provider access for new model executions. The symbolic runner can validate all ten task instances without API calls. Re-execution of commercial models is subject to provider availability and nondeterminism.
+
+\begin{thebibliography}{99}
+\bibitem{kapoor2024} Sayash Kapoor, Benedikt Stroebl, Zachary S. Siegel, Nitya Nadgir, and Arvind Narayanan. AI Agents That Matter. 2024. \href{https://arxiv.org/abs/2407.01502}{arXiv:2407.01502}.
+\bibitem{rabanser2026} Stephan Rabanser, Sayash Kapoor, Peter Kirgis, Kangheng Liu, Saiteja Utpala, and Arvind Narayanan. Towards a Science of AI Agent Reliability. 2026. \href{https://arxiv.org/abs/2602.16666v3}{arXiv:2602.16666v3}.
+\bibitem{yao2024} Shunyu Yao, Noah Shinn, Pedram Razavi, and Karthik Narasimhan. $\tau$-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. 2024. \href{https://arxiv.org/abs/2406.12045}{arXiv:2406.12045}.
+\bibitem{barres2025} Victor Barres, Honghua Dong, Soham Ray, Xujie Si, and Karthik Narasimhan. $\tau^2$-Bench: Evaluating Conversational Agents in a Dual-Control Environment. 2025. \href{https://arxiv.org/abs/2506.07982}{arXiv:2506.07982}.
+\bibitem{lu2024} Jiarui Lu et al. ToolSandbox: A Stateful, Conversational, Interactive Evaluation Benchmark for LLM Tool Use Capabilities. 2024. \href{https://arxiv.org/abs/2408.04682}{arXiv:2408.04682}.
+\bibitem{debenedetti2024} Edoardo Debenedetti, Jie Zhang, Mislav Balunovi\'c, Luca Beurer-Kellner, Marc Fischer, and Florian Tram\`er. AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents. 2024. \href{https://arxiv.org/abs/2406.13352}{arXiv:2406.13352}.
+\bibitem{rana2025} Manik Rana et al. AgentChangeBench: A Multi-Dimensional Evaluation Framework for Goal-Shift Robustness in Conversational AI. 2025. \href{https://arxiv.org/abs/2510.18170}{arXiv:2510.18170}.
+\bibitem{huang2026} Victor Shea-Jay Huang et al. SWE-Shift: Evaluating Coding Agents in Evolving Workspaces. 2026. \href{https://arxiv.org/abs/2610.32196v1}{arXiv:2610.32196v1}.
+\bibitem{zhu2026} Dongsheng Zhu et al. When Tools Fail: Benchmarking Dynamic Replanning and Anomaly Recovery in LLM Agents. 2026. \href{https://arxiv.org/abs/2606.05806v1}{arXiv:2606.05806v1}.
+\bibitem{kwa2025} Thomas Kwa et al. Measuring AI Ability to Complete Long Tasks. 2025. \href{https://arxiv.org/abs/2503.14499}{arXiv:2503.14499}.
+\bibitem{acar2008} Umut A. Acar, Amal Ahmed, and Matthias Blume. Imperative Self-Adjusting Computation. Proceedings of the 35th ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 2008. \href{https://doi.org/10.1145/1328438.1328476}{doi:10.1145/1328438.1328476}.
+\end{thebibliography}
+\end{document}

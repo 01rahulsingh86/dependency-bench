@@ -1,0 +1,105 @@
+{
+  "research_phase": "exploratory_diagnostic",
+  "model": "claude-opus-5-5",
+  "schemas": {
+    "A_original": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "B_explicit_description": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Use a JSON integer when updating an integer record. Do not quote numbers."
+    },
+    "C_integer_only": {
+      "type": "integer"
+    }
+  },
+  "probes": [
+    {
+      "configuration": "B_explicit_description",
+      "expected_value": 175,
+      "success": false,
+      "tool_call_count": 1,
+      "actual_type": "str",
+      "input_tokens": 486,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "C_integer_only",
+      "expected_value": 100,
+      "success": true,
+      "tool_call_count": 1,
+      "actual_type": "int",
+      "input_tokens": 451,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "C_integer_only",
+      "expected_value": 175,
+      "success": true,
+      "tool_call_count": 1,
+      "actual_type": "int",
+      "input_tokens": 451,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "A_original",
+      "expected_value": 100,
+      "success": false,
+      "tool_call_count": 1,
+      "actual_type": "str",
+      "input_tokens": 456,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "A_original",
+      "expected_value": 175,
+      "success": false,
+      "tool_call_count": 1,
+      "actual_type": "str",
+      "input_tokens": 456,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "B_explicit_description",
+      "expected_value": 150,
+      "success": false,
+      "tool_call_count": 1,
+      "actual_type": "str",
+      "input_tokens": 486,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "B_explicit_description",
+      "expected_value": 100,
+      "success": false,
+      "tool_call_count": 1,
+      "actual_type": "str",
+      "input_tokens": 486,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "C_integer_only",
+      "expected_value": 150,
+      "success": true,
+      "tool_call_count": 1,
+      "actual_type": "int",
+      "input_tokens": 451,
+      "output_tokens": 68
+    },
+    {
+      "configuration": "A_original",
+      "expected_value": 150,
+      "success": false,
+      "tool_call_count": 1,
+      "actual_type": "str",
+      "input_tokens": 456,
+      "output_tokens": 68
+    }
+  ]
+}
